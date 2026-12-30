@@ -1,0 +1,8 @@
+**
+!src/
+!src/parcelpulse/
+!src/parcelpulse/*.py
+!pyproject.toml
+!uv.lock
+!runs/
+!runs/release.json

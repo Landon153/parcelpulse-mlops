@@ -1,0 +1,44 @@
+name: Verify release
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install uv==0.14.0
+      - run: uv sync --locked --extra dev --extra cloud --python ${{ matrix.python }}
+      - run: .venv/bin/ruff check .
+      - run: .venv/bin/ruff format --check .
+      - run: .venv/bin/pytest -q
+      - run: .venv/bin/python -m parcelpulse demo
+      - name: Build and probe the release container
+        if: matrix.python == '3.12'
+        run: |
+          docker build -t parcelpulse:verify .
+          docker run --detach --name parcelpulse --publish 127.0.0.1:8080:8080 parcelpulse:verify
+          trap 'docker logs parcelpulse; docker rm -f parcelpulse' EXIT
+          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/healthz
+          head -n 1 runs/dispatch.jsonl | curl -fsS --json @- http://127.0.0.1:8080/v1/predict
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.12.2"
+      - run: terraform -chdir=infra fmt -check -recursive
+      - run: terraform -chdir=infra init -backend=false -lockfile=readonly
+      - run: terraform -chdir=infra validate
+      - run: terraform -chdir=infra test
