@@ -2,6 +2,8 @@
 
 Use a dedicated, billing-enabled project, Terraform 1.9 or newer in the 1.x series, Google Cloud CLI and Docker Buildx. The operator needs permissions to enable APIs, create the resources in this module and act as the service accounts. Run commands from the repository root. Applying Terraform creates billable resources. The default backend stores state locally under `infra/`.
 
+![Terraform provisions the authenticated API, scheduled batch job and private storage buckets.](../docs/architecture/deployment.svg)
+
 ## Check the plan offline
 
 ```bash

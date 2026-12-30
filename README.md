@@ -4,6 +4,8 @@ A dispatch team has time to review one parcel in ten. Which shipments should the
 
 ParcelPulse ranks parcels by their probability of missing the promised delivery time. It trains on completed trips, tests the model on later dispatches, and runs the same scoring code in FastAPI and a scheduled batch job. A simulated storm shows what operators can spot before delivery labels arrive.
 
+![The holdout gate approves a shared model for online parcel scoring and batch review.](docs/architecture/pipeline.svg)
+
 ## Run the demo
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/) from the repository root.
@@ -15,21 +17,6 @@ python -m parcelpulse demo
 ```
 
 The demo generates 6,000 completed trips and two 500-parcel dispatch files under `runs/`. It writes a versioned model, a local serving copy at `runs/release.json`, and two ranked reports. Rerunning the demo replaces its generated files. Use `--output runs/experiment` for a separate run.
-
-```mermaid
-flowchart LR
-    A[Completed trips] --> B[Time split and label checks]
-    B --> C[Compare feature sets]
-    C --> D{Holdout gate}
-    D -->|Pass| E[Versioned release]
-    D -->|Fail| F[Rejected run record]
-    E --> G[FastAPI]
-    E --> H[Batch scorer]
-    I[Dispatch events] --> G
-    I --> H
-    G --> J[Risk score and model version]
-    H --> K[Review queue and drift report]
-```
 
 ### What to look for
 
@@ -95,6 +82,8 @@ For a custom training run, pass `runs/releases/<version>.json` from the training
 3. Require final average precision to beat the late rate by at least 0.10. The JSON record captures the input checksum, scaler, coefficients, split counts, evaluation and reference bins. A rejected run exits with status 1 and the serving code refuses to load it.
 
 ## Deployment and checks
+
+![GitHub Actions verifies the build. An operator deploys the image to a Cloud Run service and batch job with Terraform.](docs/architecture/deployment.svg)
 
 The [Terraform guide](infra/README.md) covers Google Cloud Run, private storage, a scheduled scoring job and rollback by image digest. Local use requires no cloud account.
 
