@@ -2,6 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
+from parcelpulse.batch import cloud_batch, local_batch
 from parcelpulse.data import simulate
 from parcelpulse.model import train
 
@@ -15,6 +16,14 @@ def main():
     fit = commands.add_parser("train", help="Compare two recipes and qualify the winner")
     fit.add_argument("--history", type=Path, default=Path("runs/history.jsonl"))
     fit.add_argument("--output", type=Path, default=Path("runs/releases"))
+    batch = commands.add_parser("batch", help="Rank dispatches and measure drift")
+    batch.add_argument("--release", required=True, type=Path)
+    batch.add_argument("--input", required=True, type=Path)
+    batch.add_argument("--output", required=True, type=Path)
+    cloud = commands.add_parser("cloud-batch", help="Score the current Cloud Storage generation")
+    cloud.add_argument("--release", type=Path, default=Path("release.json"))
+    cloud.add_argument("--inbox", required=True)
+    cloud.add_argument("--outbox", required=True)
     args = cli.parse_args()
     if args.command == "simulate":
         simulate(args.output, args.seed)
@@ -23,6 +32,10 @@ def main():
         print(json.dumps(result, indent=2))
         if not result["approved"]:
             raise SystemExit(1)
+    elif args.command == "batch":
+        print(json.dumps(local_batch(args.release, args.input, args.output), indent=2))
+    elif args.command == "cloud-batch":
+        print(json.dumps(cloud_batch(args.release, args.inbox, args.outbox)))
 
 
 if __name__ == "__main__":
